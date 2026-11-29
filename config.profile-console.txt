@@ -1,0 +1,6 @@
+# Профиль console: вывод в стандартный поток
+input=data/sample-1.log
+minLevel=INFO
+sink=console
+output=data/out.log
+maxFileSizeKb=256

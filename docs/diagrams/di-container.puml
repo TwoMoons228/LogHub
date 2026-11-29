@@ -1,0 +1,61 @@
+@startuml
+title IoC и DI: композиционный корень LogHub
+
+skinparam classAttributeIconSize 0
+
+interface IConfigService {
+  + GetValue(key: string): string
+  + SetValue(key: string, value: string): void
+}
+
+class ClassicConfigService {
+  - {static} InstanceHolder: Lazy<ClassicConfigService>
+  - _values: Dictionary<string, string>
+  - ClassicConfigService()
+  + {static} Instance: ClassicConfigService
+  + GetValue(key): string
+  + SetValue(key, value): void
+}
+
+class LazyConfigService {
+  - {static} InstanceHolder: Lazy<LazyConfigService>
+  + {static} Instance: LazyConfigService
+}
+
+class ConfigService {
+  + ConfigService()
+  + ConfigService(initial: IEnumerable<KeyValuePair<string, string>>)
+  + GetValue(key): string
+  + SetValue(key, value): void
+}
+
+class ServiceRegistration {
+  + {static} Build(config: LogHubConfig): ServiceProvider
+}
+
+class LogHubApplication {
+  - _pipeline: LogPipeline
+  - _configService: IConfigService
+  + LogHubApplication(pipeline: LogPipeline, configService: IConfigService)
+  + Run(): ProcessingStats
+}
+
+class ServiceCollection
+class ServiceProvider
+
+IConfigService <|.. ClassicConfigService
+IConfigService <|.. LazyConfigService
+IConfigService <|.. ConfigService
+
+ServiceRegistration ..> ServiceCollection : регистрирует сервисы
+ServiceRegistration ..> ServiceProvider : BuildServiceProvider()
+ServiceRegistration ..> LogHubApplication
+LogHubApplication o--> IConfigService : через конструктор
+LogHubApplication o--> "LogPipeline"
+
+note bottom of ClassicConfigService
+  Приватный конструктор + статическая Instance:
+  состояние живёт в домене приложения,
+  тесты одного запуска делят его между собой
+end note
+@enduml

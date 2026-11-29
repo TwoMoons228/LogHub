@@ -1,0 +1,6 @@
+# Профиль file: запись в файл с ротацией по размеру
+input=data/sample-1.log
+minLevel=INFO
+sink=file
+output=data/out.log
+maxFileSizeKb=64
