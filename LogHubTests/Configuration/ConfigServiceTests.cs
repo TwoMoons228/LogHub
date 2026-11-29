@@ -43,7 +43,7 @@ public class ConfigServiceTests
     }
 
     [Test]
-    public void ClassicSingleton_ReturnsSameInstance()
+    public void ClassicSingleton_A_SetsValue_StateSurvivesAcrossTests()
     {
         ClassicConfigService.Instance.SetValue("theme", "dark");
 
@@ -52,10 +52,10 @@ public class ConfigServiceTests
 
     [Test]
     [Ignore("Демонстрация проблемы порядка: тест проходит только в наборе, потому что " +
-            "ClassicSingleton_ReturnsSameInstance оставляет в статическом хранилище theme=dark. " +
-            "В одиночку (dotnet test --filter FullyQualifiedName~ClassicSingleton_ReadsValueLeftByPreviousTest) падает: " +
+            "ClassicSingleton_A_SetsValue_StateSurvivesAcrossTests оставляет в статическом хранилище theme=dark. " +
+            "В одиночку (dotnet test --filter FullyQualifiedName~ClassicSingleton_B_ReadsValueLeftByPreviousTest) падает: " +
             "состояние живёт дольше теста. Для контейнера такой тест написать невозможно — у каждого провайдера своё состояние.")]
-    public void ClassicSingleton_ReadsValueLeftByPreviousTest()
+    public void ClassicSingleton_B_ReadsValueLeftByPreviousTest()
     {
         Assert.That(ClassicConfigService.Instance.GetValue("theme"), Is.EqualTo("dark"));
     }
