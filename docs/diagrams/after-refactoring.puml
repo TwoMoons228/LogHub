@@ -1,0 +1,117 @@
+@startuml
+title LogHub: классы после рефакторинга
+
+skinparam classAttributeIconSize 0
+left to right direction
+
+class Program {
+  + Main(args): void
+}
+
+note bottom of Program
+  Композиционный корень: единственное место,
+  где объекты создаются через new и где по имени
+  из конфигурации выбирается приёмник
+end note
+
+class ConfigLoader <<static>> {
+  + Load(path: string): LogHubConfig
+  + Parse(lines): LogHubConfig
+}
+
+class LogHubConfig <<record>> {
+  + InputPath: string
+  + MinLevel: LogLevel
+  + SinkName: string
+  + OutputPath: string
+  + MaxFileSizeBytes: long
+}
+
+class LogPipeline {
+  - _reader: ILogReader
+  - _parser: LogLineParser
+  - _filter: LogLevelFilter
+  - _formatter: LogEntryFormatter
+  - _sinks: IReadOnlyList<ILogSink>
+  + Run(): ProcessingStats
+}
+
+class ProcessingStats <<record>> {
+  + Read: int
+  + Written: int
+  + Skipped: int
+}
+
+interface ILogReader {
+  + ReadLines(): IReadOnlyList<string>
+}
+
+class FileLogReader
+class InMemoryLogReader
+
+class LogLineParser {
+  + TryParse(line: string, out entry: LogEntry): bool
+}
+
+class LogEntry <<record>> {
+  + Timestamp: DateTime
+  + Level: LogLevel
+  + Message: string
+}
+
+class LogLevelFilter {
+  + Accepts(entry: LogEntry): bool
+}
+
+class LogEntryFormatter {
+  + Format(entry: LogEntry): string
+}
+
+interface ILogSink {
+  + Write(formattedEntry: string): void
+  + Dispose(): void
+}
+
+class ConsoleLogSink
+class FileLogSink {
+  - _rotation: SizeRotationPolicy
+  + Write(formattedEntry: string): void
+}
+
+class SizeRotationPolicy {
+  + MaxFileSizeBytes: long
+  + ShouldRotate(currentSizeBytes: long, incomingBytes: long): bool
+  + {static} RotatedPath(basePath: string, index: int): string
+}
+
+class SinkCatalog {
+  + AvailableNames: IEnumerable<string>
+  + {static} FromAssembly(assembly): SinkCatalog
+  + Create(name: string, config: LogHubConfig): ILogSink
+  + {static} KeyFor(typeName: string): string
+}
+
+Program --> ConfigLoader
+Program --> SinkCatalog
+Program --> LogPipeline
+Program ..> FileLogReader
+Program ..> LogLineParser
+Program ..> LogLevelFilter
+Program ..> LogEntryFormatter
+SinkCatalog ..> ILogSink : создаёт по имени
+SinkCatalog ..> LogHubConfig
+LogPipeline o--> ILogReader
+LogPipeline o--> LogLineParser
+LogPipeline o--> LogLevelFilter
+LogPipeline o--> LogEntryFormatter
+LogPipeline o--> ILogSink
+ILogReader <|.. FileLogReader
+ILogReader <|.. InMemoryLogReader
+ILogSink <|.. ConsoleLogSink
+ILogSink <|.. FileLogSink
+FileLogSink *--> SizeRotationPolicy
+LogLineParser ..> LogEntry
+LogLevelFilter ..> LogEntry
+LogEntryFormatter ..> LogEntry
+
+@enduml
