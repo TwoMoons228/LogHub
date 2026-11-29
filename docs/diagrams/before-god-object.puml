@@ -1,0 +1,58 @@
+@startuml
+title LogProcessingModule: классы до рефакторинга
+
+skinparam classAttributeIconSize 0
+
+interface ILogModule {
+  + Init(configPath: string): void
+  + Process(): void
+  + Flush(): void
+  + Audit(action: string): void
+}
+
+class LogProcessingModule {
+  - _linePattern: Regex
+  - _inputPath: string
+  - _outputPath: string
+  - _minLevel: int
+  - _sinkType: string
+  - _db: DbConnectionStub
+  - _read, _written, _skipped: int
+  + Init(configPath: string): void
+  + Process(): void
+  + Flush(): void
+  # Validate(line: string): bool
+  + Audit(action: string): void
+}
+
+class SecureProcessingModule {
+  # Validate(line: string): bool
+}
+
+class DbConnectionStub {
+  + ConnectionString: string
+  + Open(): void
+  + Audit(action: string): void
+  + Dispose(): void
+}
+
+class "File (System.IO)" as FileIO
+class "StreamWriter (System.IO)" as StreamWriterIO
+class "Console" as ConsoleIO
+
+ILogModule <|.. LogProcessingModule
+LogProcessingModule <|-- SecureProcessingModule
+LogProcessingModule *--> DbConnectionStub : создаёт сам
+LogProcessingModule ..> FileIO : ReadAllLines
+LogProcessingModule ..> StreamWriterIO : new в Process
+LogProcessingModule ..> ConsoleIO : WriteLine
+
+note bottom of LogProcessingModule
+  Семь обязанностей в одном классе: чтение config,
+  соединение с БД, разбор формата, фильтрация по уровню,
+  форматирование, выбор приёмника через switch, запись.
+  SecureProcessingModule бросает NotSupportedException
+  из переопределённого Validate.
+end note
+
+@enduml

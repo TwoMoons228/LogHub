@@ -1,0 +1,37 @@
+@startuml
+title Strategy: разбор чужого кода (классический пример из лекции №0)
+
+skinparam classAttributeIconSize 0
+
+interface IStrategy {
+  + {abstract} Execute(data: IReadOnlyList<int>): int[]
+}
+
+class Context {
+  - _strategy: IStrategy
+  + Context(strategy: IStrategy)
+  + Execute(data: IReadOnlyList<int>): int[]
+}
+
+class QuickSortStrategy {
+  + Execute(data: IReadOnlyList<int>): int[]
+}
+
+class MergeSortStrategy {
+  + Execute(data: IReadOnlyList<int>): int[]
+}
+
+class Client
+
+Client --> Context : создаёт с нужной стратегией
+Context o--> IStrategy : делегирует
+IStrategy <|.. QuickSortStrategy
+IStrategy <|.. MergeSortStrategy
+
+note right of Context
+  В Context нет switch или if по типу алгоритма:
+  выбор сделан один раз, при создании контекста.
+  Новая стратегия = новый класс, Context не правится.
+end note
+
+@enduml
