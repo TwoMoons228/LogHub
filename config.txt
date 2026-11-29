@@ -1,0 +1,6 @@
+# Конфигурация LogHub (вариант 1: plain text, [дата] УРОВЕНЬ сообщение)
+input=data/sample-1.log
+minLevel=INFO
+sink=console
+output=data/out.log
+maxFileSizeKb=256
