@@ -10,16 +10,27 @@ namespace LogHub.Importing;
 /// </summary>
 public sealed class CsvLogImporter : LogImportTemplate
 {
-    private readonly string _path;
-    private StreamReader? _reader;
+    private readonly Func<TextReader> _openSource;
+    private TextReader? _reader;
 
     public CsvLogImporter(LogHubConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        _path = config.InputPath;
+        string path = config.InputPath;
+        _openSource = () => new StreamReader(path, Encoding.UTF8);
     }
 
-    protected override void Open() => _reader = new StreamReader(_path, Encoding.UTF8);
+    /// <summary>
+    /// Чтение из готового потока: нужно тестам, чтобы проверить подмену стратегии
+    /// без файла, и пригодится для потоковой загрузки.
+    /// </summary>
+    public CsvLogImporter(TextReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        _openSource = () => reader;
+    }
+
+    protected override void Open() => _reader = _openSource();
 
     protected override IEnumerable<string> ReadRaw()
     {

@@ -93,6 +93,8 @@ public class ServiceGraphTests
             Assert.That(single.DepthFirst("Only"), Is.EqualTo(new[] { "Only" }));
             Assert.That(single.BreadthFirst("Only"), Is.EqualTo(new[] { "Only" }));
             Assert.That(empty.DepthFirst("Missing"), Is.Empty);
+            Assert.That(empty.BreadthFirst("Missing"), Is.Empty);
+            Assert.That(empty.DepthFirstYield("Missing"), Is.Empty);
             Assert.That(empty.FindCycle(), Is.Empty);
         });
     }
