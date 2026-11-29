@@ -1,4 +1,10 @@
+using LogHub.Core;
+using LogHub.Filtering;
+using LogHub.Formatting;
 using LogHub.Importing;
+using LogHub.Parsing;
+using LogHub.Pipeline;
+using LogHubTests.TestDoubles;
 
 namespace LogHubTests.Importing;
 
@@ -112,5 +118,38 @@ public class LogImportTemplateTests
 
         Assert.Throws<FormatException>(() => importer.Import());
         Assert.That(importer.Calls[^1], Is.EqualTo("close"));
+    }
+
+    [Test]
+    public void SwappingStrategy_ChangesPipelineResult()
+    {
+        // одна и та же настройка конвейера, разные импортёры: подмена стратегии меняет результат
+        RecordingSink fromCsv = new();
+        RecordingSink fromMemory = new();
+
+        LogPipeline csvPipeline = new(
+            new CsvLogImporter(new StringReader("timestamp;level;message\n2026-11-29 22:00:01;INFO;Строка из CSV\n")),
+            new LogLineParser(),
+            new LogLevelFilter(LogLevel.Info),
+            new LogEntryFormatter(),
+            new[] { fromCsv });
+
+        LogPipeline memoryPipeline = new(
+            new InMemoryLogImporter("[2026-11-29 22:00:02] INFO Строка из памяти"),
+            new LogLineParser(),
+            new LogLevelFilter(LogLevel.Info),
+            new LogEntryFormatter(),
+            new[] { fromMemory });
+
+        csvPipeline.Run();
+        memoryPipeline.Run();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fromCsv.Lines, Has.Count.EqualTo(1));
+            Assert.That(fromMemory.Lines, Has.Count.EqualTo(1));
+            Assert.That(fromCsv.Lines[0], Is.Not.EqualTo(fromMemory.Lines[0]));
+            Assert.That(fromCsv.Lines[0], Does.Contain("из CSV"));
+        });
     }
 }
