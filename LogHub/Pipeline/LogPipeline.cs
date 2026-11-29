@@ -24,13 +24,13 @@ public sealed class LogPipeline
         LogLineParser parser,
         LogLevelFilter filter,
         LogEntryFormatter formatter,
-        IReadOnlyList<ILogSink> sinks)
+        IEnumerable<ILogSink> sinks)
     {
         _reader = reader ?? throw new ArgumentNullException(nameof(reader));
         _parser = parser ?? throw new ArgumentNullException(nameof(parser));
         _filter = filter ?? throw new ArgumentNullException(nameof(filter));
         _formatter = formatter ?? throw new ArgumentNullException(nameof(formatter));
-        _sinks = sinks ?? throw new ArgumentNullException(nameof(sinks));
+        _sinks = (sinks ?? throw new ArgumentNullException(nameof(sinks))).ToArray();
     }
 
     public ProcessingStats Run()
