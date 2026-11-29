@@ -9,6 +9,8 @@ public sealed record LogHubConfig
 {
     public string InputPath { get; init; } = "data/sample-1.log";
 
+    public string SourceName { get; init; } = "plaintext";
+
     public LogLevel MinLevel { get; init; } = LogLevel.Info;
 
     public string SinkName { get; init; } = "console";

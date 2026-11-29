@@ -1,5 +1,6 @@
 # Конфигурация LogHub (вариант 1: plain text, [дата] УРОВЕНЬ сообщение)
 input=data/sample-1.log
+source=plaintext
 minLevel=INFO
 sink=console
 output=data/out.log
