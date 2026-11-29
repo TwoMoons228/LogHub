@@ -1,0 +1,69 @@
+@startuml
+title Импорт логов и обход графа зависимостей
+
+skinparam classAttributeIconSize 0
+
+interface ILogImporter {
+  + Import(): ImportResult
+}
+
+abstract class LogImportTemplate {
+  + Import(): ImportResult
+  # Open(): void
+  # ReadRaw(): IEnumerable<string>
+  # ParseRaw(raw: string): string
+  # IsValid(rawLine: string): bool
+  # Close(): void
+}
+
+class PlainTextLogImporter
+class CsvLogImporter {
+  # IsValid(rawLine: string): bool
+}
+class InMemoryLogImporter
+
+class ImporterCatalog {
+  + {static} FromAssembly(assembly): ImporterCatalog
+  + Create(name: string, config: LogHubConfig): ILogImporter
+}
+
+class ImportResult <<record>> {
+  + Lines: IReadOnlyList<string>
+  + Rejected: int
+}
+
+class LogPipeline {
+  + Run(): ProcessingStats
+}
+
+class ServiceGraph {
+  + AddService(name: string, dependencies: string[]): ServiceGraph
+  + DepthFirst(root: string): IEnumerable<string>
+  + DepthFirstYield(root: string): IEnumerable<string>
+  + BreadthFirst(root: string): IEnumerable<string>
+  + FindCycle(): IReadOnlyList<string>
+}
+
+class DepthFirstEnumerator <<iterator>> {
+  + MoveNext(): bool
+  + Current: string
+  + Reset(): void
+  + Dispose(): void
+}
+
+ILogImporter <|.. LogImportTemplate
+LogImportTemplate <|-- PlainTextLogImporter
+LogImportTemplate <|-- CsvLogImporter
+LogImportTemplate <|-- InMemoryLogImporter
+LogPipeline o--> ILogImporter : стратегия
+LogPipeline ..> ImportResult
+ImporterCatalog ..> ILogImporter : создаёт по имени
+ServiceGraph ..> DepthFirstEnumerator : ручной обход
+ServiceGraph ..> ServiceGraph : DFS/BFS через yield
+
+note bottom of LogImportTemplate
+  Import() не виртуальный: порядок
+  «открыть → прочитать → разобрать → закрыть»
+  одинаков для всех источников
+end note
+@enduml

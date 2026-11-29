@@ -38,6 +38,7 @@ public static class ConfigLoader
             config = key switch
             {
                 "input" => config with { InputPath = value },
+                "source" => config with { SourceName = value },
                 "minLevel" => config with { MinLevel = ParseLevel(value) },
                 "sink" => config with { SinkName = value },
                 "output" => config with { OutputPath = value },

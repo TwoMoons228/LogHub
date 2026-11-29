@@ -1,9 +1,9 @@
 using LogHub.Core;
 using LogHub.Filtering;
 using LogHub.Formatting;
+using LogHub.Importing;
 using LogHub.Parsing;
 using LogHub.Pipeline;
-using LogHub.Reading;
 using LogHubTests.TestDoubles;
 
 namespace LogHubTests.Pipeline;
@@ -26,7 +26,7 @@ public class LogPipelineTests
     };
 
     private static LogPipeline CreatePipeline(LogLevel minLevel, params RecordingSink[] sinks) => new(
-        new InMemoryLogReader(SampleLines),
+        new InMemoryLogImporter(SampleLines),
         new LogLineParser(),
         new LogLevelFilter(minLevel),
         new LogEntryFormatter(),
@@ -43,8 +43,7 @@ public class LogPipelineTests
         };
         RecordingSink sink = new();
 
-        LogPipeline pipeline = CreatePipeline(LogLevel.Info, sink);
-        pipeline.Run();
+        CreatePipeline(LogLevel.Info, sink).Run();
 
         Assert.That(sink.Lines, Is.EqualTo(expected));
     }
@@ -96,7 +95,7 @@ public class LogPipelineTests
     {
         RecordingSink sink = new();
         LogPipeline pipeline = new(
-            new InMemoryLogReader(),
+            new InMemoryLogImporter(),
             new LogLineParser(),
             new LogLevelFilter(LogLevel.Info),
             new LogEntryFormatter(),
@@ -108,6 +107,27 @@ public class LogPipelineTests
         {
             Assert.That(stats, Is.EqualTo(new ProcessingStats(0, 0, 0)));
             Assert.That(sink.Lines, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void Run_HookRejectedLines_CountedAsReadAndSkipped()
+    {
+        RecordingSink sink = new();
+        LogPipeline pipeline = new(
+            new InMemoryLogImporter("[2026-11-29 21:14:03] INFO Одна годная строка", "   "),
+            new LogLineParser(),
+            new LogLevelFilter(LogLevel.Info),
+            new LogEntryFormatter(),
+            new[] { sink });
+
+        ProcessingStats stats = pipeline.Run();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stats.Read, Is.EqualTo(2));
+            Assert.That(stats.Written, Is.EqualTo(1));
+            Assert.That(stats.Skipped, Is.EqualTo(1));
         });
     }
 }
