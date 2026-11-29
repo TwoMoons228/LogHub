@@ -1,4 +1,12 @@
-using System.Text;
+﻿using System.Text;
+using LogHub.Legacy;
 
 Console.OutputEncoding = Encoding.UTF8;
-Console.WriteLine("LogHub 0.1.0 — каркас решения готов.");
+
+string configPath = args.Length > 0 ? args[0] : "config.txt";
+
+ILogModule module = new LogProcessingModule();
+module.Init(configPath);
+module.Process();
+module.Flush();
+
